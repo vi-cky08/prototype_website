@@ -19,10 +19,7 @@ export default function PendingUsers() {
       const result = await getPendingUsers();
       setUsers(result.users || []);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Unable to load registration requests."
-      );
+      setError(err.message || "Unable to load registration requests.");
     } finally {
       setLoading(false);
     }
@@ -46,9 +43,7 @@ export default function PendingUsers() {
       setError("");
       await loadUsers();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Approval failed."
-      );
+      setError(err.message || "Approval failed.");
     }
   };
 
@@ -69,10 +64,7 @@ export default function PendingUsers() {
     await loadUsers();
 
   } catch (err) {
-    setError(
-      err.response?.data?.message ||
-      "Rejection failed."
-    );
+    setError(err.message || "Rejection failed.");
   }
 };
 

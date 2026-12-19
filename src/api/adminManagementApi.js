@@ -1,29 +1,32 @@
-import axios from "axios";
-
-const adminApi = axios.create({
-  baseURL: "http://localhost:5000/api/admins",
-  withCredentials: true,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+import { profileToUser, supabase, throwSupabaseError } from "../lib/supabase";
 
 export const createAdmin = async (data) => {
-  const response = await adminApi.post("/", data);
-  return response.data;
+  const { data: result, error } = await supabase.functions.invoke("create-admin", {
+    body: data,
+  });
+  throwSupabaseError(error);
+  return result;
 };
 
 export const getAdmins = async () => {
-  const response = await adminApi.get("/");
-  return response.data;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("role", "admin")
+    .order("created_at", { ascending: false });
+  throwSupabaseError(error);
+  return { admins: data.map(profileToUser) };
 };
 
 export const deactivateAdmin = async (id) => {
-  const response = await adminApi.patch(
-    `/${id}/deactivate`
-  );
-
-  return response.data;
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ status: "suspended", is_active: false })
+    .eq("user_id", id)
+    .eq("role", "admin")
+    .select("user_id")
+    .maybeSingle();
+  throwSupabaseError(error);
+  if (!data) throw new Error("Admin not found or cannot be deactivated.");
+  return { success: true, message: "Admin deactivated successfully." };
 };
-
-export default adminApi;

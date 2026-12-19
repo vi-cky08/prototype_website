@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { io } from "socket.io-client";
+import { supabase } from "../../lib/supabase";
+import { useAuth } from "../../context/AuthContext";
 
 import {
   Clock,
@@ -9,50 +10,58 @@ import {
 } from "lucide-react";
 
 export default function PendingApproval() {
+  const { user } = useAuth();
 
-  const [status, setStatus] = useState("pending");
+  const [status, setStatus] = useState(user?.status || "pending");
 
   const [message, setMessage] = useState(
-    "Your registration is waiting for admin approval."
+    user?.status === "rejected"
+      ? user.rejectionReason || "Your registration was rejected."
+      : user?.status === "approved"
+      ? "Your account has been approved. You can now log in."
+      : "Your registration is waiting for admin approval."
   );
 
   useEffect(() => {
+    setStatus(user?.status || "pending");
+    if (user?.status === "rejected") {
+      setMessage(user.rejectionReason || "Your registration was rejected.");
+    } else if (user?.status === "approved") {
+      setMessage(`Your account has been approved as ${user.role}. You can now log in.`);
+    } else {
+      setMessage("Your registration is waiting for admin approval.");
+    }
+  }, [user?.status, user?.role, user?.rejectionReason]);
 
-    const notificationToken = sessionStorage.getItem(
-      "approvalNotificationToken"
-    );
-
-    if (!notificationToken) return;
-
-    const socket = io("http://localhost:5000", {
-      auth: {
-        notificationToken,
-      },
-    });
-
-    socket.on("account-approved", (data) => {
-      setStatus("approved");
-      setMessage(data.message);
-
-      sessionStorage.removeItem(
-        "approvalNotificationToken"
-      );
-    });
-
-    socket.on("account-rejected", (data) => {
-      setStatus("rejected");
-      setMessage(data.message);
-
-      sessionStorage.removeItem(
-        "approvalNotificationToken"
-      );
-    });
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const channel = supabase
+      .channel(`profile-status-${user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "profiles",
+          filter: `user_id=eq.${user.id}`,
+        },
+        ({ new: profile }) => {
+          setStatus(profile.status);
+          setMessage(
+            profile.status === "rejected"
+              ? profile.rejection_reason || "Your registration was rejected."
+              : profile.status === "approved"
+              ? `Your account has been approved as ${profile.role}. You can now log in.`
+              : "Your registration is waiting for admin approval."
+          );
+        }
+      )
+      .subscribe();
 
     return () => {
-      socket.disconnect();
+      supabase.removeChannel(channel);
     };
-
-  }, []);
+  }, [user?.id]);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4">

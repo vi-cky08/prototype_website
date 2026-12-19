@@ -46,16 +46,17 @@ export default function Login() {
       const response = await loginUser(formData);
 
       const user = response.user;
-
-      if (!user || !user.role) {
+      if (!user) {
         throw new Error("Invalid user information received.");
       }
 
-      // Store user information in React context.
-      // JWT remains inside the HttpOnly cookie.
       setUser(user);
 
-      // Redirect according to verified backend role.
+      if (user.status === "pending") {
+        navigate("/pending-approval", { replace: true });
+        return;
+      }
+
       switch (user.role.toLowerCase()) {
 
         case "superadmin":

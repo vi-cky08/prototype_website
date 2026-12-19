@@ -18,6 +18,10 @@ export default function ProtectedRoute({ allowedRoles }) {
     return <Navigate to="/login" replace />;
   }
 
+  if (user.status === "pending") {
+    return <Navigate to="/pending-approval" replace />;
+  }
+
   const role = user.role?.toLowerCase();
 
   if (!allowedRoles.includes(role)) {

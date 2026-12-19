@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { getCurrentUser } from "../api/authApi";
+import { supabase } from "../lib/supabase";
 
 const AuthContext = createContext(null);
 
@@ -22,7 +23,7 @@ export function AuthProvider({ children }) {
         const response = await getCurrentUser();
 
         if (isMounted) {
-          setUser(response.user);
+          setUser(response.user || null);
         }
       } catch (error) {
         if (isMounted) {
@@ -41,9 +42,20 @@ export function AuthProvider({ children }) {
     };
 
     loadUser();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+      window.setTimeout(loadUser, 0);
+    });
 
     return () => {
       isMounted = false;
+      subscription.unsubscribe();
     };
   }, []);
 

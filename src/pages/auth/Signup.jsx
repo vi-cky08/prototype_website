@@ -24,6 +24,7 @@ export default function Signup() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   const handleChange = (e) => {
     setFormData((prev) => ({
@@ -36,6 +37,7 @@ export default function Signup() {
     e.preventDefault();
 
     setError("");
+    setSuccessMessage("");
 
     if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match.");
@@ -56,22 +58,16 @@ export default function Signup() {
       const { confirmPassword, ...userData } = formData;
 
       const response = await signupUser(userData);
-
-      // Store short-lived notification token only
-      sessionStorage.setItem(
-        "approvalNotificationToken",
-        response.notificationToken
-      );
-
-      navigate("/pending-approval", {
-        replace: true,
-      });
+      if (response.session) {
+        navigate("/pending-approval", { replace: true });
+      } else {
+        setSuccessMessage(
+          "Check your email to confirm your account. After confirming, log in to see your approval status."
+        );
+      }
 
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Unable to create account."
-      );
+      setError(err.message || "Unable to create account.");
     } finally {
       setLoading(false);
     }
@@ -200,6 +196,12 @@ export default function Signup() {
           {error && (
             <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
               {error}
+            </div>
+          )}
+
+          {successMessage && (
+            <div className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
+              {successMessage}
             </div>
           )}
 

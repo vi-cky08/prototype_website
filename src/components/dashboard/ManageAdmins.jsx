@@ -26,10 +26,7 @@ export default function ManageAdmins() {
       const response = await getAdmins();
       setAdmins(response.admins || []);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Unable to load admins."
-      );
+      setError(err.message || "Unable to load admins.");
     }
   };
 
@@ -66,10 +63,7 @@ export default function ManageAdmins() {
       await loadAdmins();
 
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Unable to create Admin."
-      );
+      setError(err.message || "Unable to create Admin.");
     } finally {
       setLoading(false);
     }
@@ -90,10 +84,7 @@ export default function ManageAdmins() {
       await loadAdmins();
 
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Unable to deactivate Admin."
-      );
+      setError(err.message || "Unable to deactivate Admin.");
     }
   };
 
